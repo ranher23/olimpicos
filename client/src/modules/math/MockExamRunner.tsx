@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Award, CheckCircle2, Clock, Flag, Globe, Play, RotateCcw, Trophy, XCircle } from 'lucide-react';
+import { Award, CheckCircle2, Clock, Flag, Flame, Globe, Play, RotateCcw, Sparkles, Trophy, XCircle } from 'lucide-react';
 import { apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import type { LocalizedQuestion, User } from '../../types';
@@ -12,10 +12,14 @@ interface MockExamRunnerProps {
   onLanguageChange: (lang: 'es' | 'en') => void;
 }
 
+type ExamSetType = 'standard' | 'exam2' | 'exam3_hard';
+
 interface ExamMeta {
   moduleId: number;
   title: string;
   category: string;
+  examSet: ExamSetType;
+  difficulty: 'standard' | 'hard';
   grade: number;
   language: 'es' | 'en';
   length: 'quick' | 'official';
@@ -30,6 +34,7 @@ export function MockExamRunner({ grade, language, onLanguageChange }: MockExamRu
   const { updateUserLocal } = useAuth();
   const isEn = language === 'en';
 
+  const [examSet, setExamSet] = useState<ExamSetType>('standard');
   const [length, setLength] = useState<'quick' | 'official'>('quick');
   const [officialPenalty, setOfficialPenalty] = useState(false);
   const [phase, setPhase] = useState<'setup' | 'running' | 'review'>('setup');
@@ -61,8 +66,9 @@ export function MockExamRunner({ grade, language, onLanguageChange }: MockExamRu
   async function startExam() {
     setLoading(true);
     try {
+      const lengthParam = examSet === 'standard' ? length : 'quick';
       const data = await apiRequest<{ exam: ExamMeta; questions: LocalizedQuestion[] }>(
-        `/api/modules/math/mock-exam?grade=${grade}&lang=${language}&length=${length}`
+        `/api/modules/math/mock-exam?grade=${grade}&lang=${language}&length=${lengthParam}&examSet=${examSet}`
       );
       setExam(data.exam);
       setQuestions(data.questions);
@@ -115,7 +121,15 @@ export function MockExamRunner({ grade, language, onLanguageChange }: MockExamRu
           score: summary.earnedPoints,
           maxScore: Math.max(1, summary.maxPoints),
           durationSec,
-          details: { length: exam.length, officialPenalty, correct: summary.correct, wrong: summary.wrong, blank: summary.blank }
+          details: {
+            examSet: exam.examSet,
+            difficulty: exam.difficulty,
+            length: exam.length,
+            officialPenalty,
+            correct: summary.correct,
+            wrong: summary.wrong,
+            blank: summary.blank
+          }
         })
       });
       setXpAwarded(res.xpEarned);
@@ -159,6 +173,90 @@ export function MockExamRunner({ grade, language, onLanguageChange }: MockExamRu
             {isEn ? 'Configure Your Mock Exam' : 'Configura tu Simulacro'}
           </h3>
 
+          <div style={{ marginBottom: 18 }}>
+            <div className="form-label" style={{ marginBottom: 10 }}>
+              {isEn ? 'Choose Your Practice Test' : 'Elige tu Prueba Olímpica'}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+              <button
+                type="button"
+                className="card card-compact"
+                onClick={() => setExamSet('standard')}
+                style={{
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  boxShadow: 'none',
+                  border: examSet === 'standard' ? '2px solid #16A34A' : '2px solid #E2E8F0',
+                  background: examSet === 'standard' ? '#F0FDF4' : '#FFFFFF'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 6 }}>
+                  <span style={{ fontWeight: 800 }}>
+                    {isEn ? 'Test 1 · General Mock' : 'Prueba 1 · Simulacro General'}
+                  </span>
+                  <span className="badge-chip chip-green">{isEn ? 'Standard' : 'Estándar'}</span>
+                </div>
+                <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
+                  {isEn
+                    ? 'Balanced 3, 4 & 5-pt practice bank (Quick 12 or Full 24–27 Qs).'
+                    : 'Banco equilibrado de 3, 4 y 5 pts (Rápido 12 o Completo 24–27).'}
+                </p>
+              </button>
+
+              <button
+                type="button"
+                className="card card-compact"
+                onClick={() => setExamSet('exam2')}
+                style={{
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  boxShadow: 'none',
+                  border: examSet === 'exam2' ? '2px solid #0284C7' : '2px solid #E2E8F0',
+                  background: examSet === 'exam2' ? '#F0F9FF' : '#FFFFFF'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 6 }}>
+                  <span style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Sparkles size={16} color="#0284C7" />
+                    {isEn ? 'Test 2 · Unseen Set' : 'Prueba 2 · Examen Inédito'}
+                  </span>
+                  <span className="badge-chip chip-sky">{isEn ? 'New Qs' : 'Inéditas'}</span>
+                </div>
+                <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
+                  {isEn
+                    ? '12 fresh unseen variations (4×3p, 4×4p, 4×5p · 48 pts · 30 min).'
+                    : '12 variaciones nuevas (4×3p, 4×4p, 4×5p · 48 pts · 30 min).'}
+                </p>
+              </button>
+
+              <button
+                type="button"
+                className="card card-compact"
+                onClick={() => setExamSet('exam3_hard')}
+                style={{
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  boxShadow: 'none',
+                  border: examSet === 'exam3_hard' ? '2px solid #E11D48' : '2px solid #E2E8F0',
+                  background: examSet === 'exam3_hard' ? '#FFF1F2' : '#FFFFFF'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 6 }}>
+                  <span style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Flame size={16} color="#E11D48" />
+                    {isEn ? 'Test 3 · Hard Challenge' : 'Prueba 3 · Desafío Avanzado'}
+                  </span>
+                  <span className="badge-chip chip-coral">{isEn ? 'Hard 🔥' : 'Alta Dificultad 🔥'}</span>
+                </div>
+                <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
+                  {isEn
+                    ? '12 multi-step hard problems (2×3p, 4×4p, 6×5p · 52 pts · 35 min).'
+                    : '12 retos de alto nivel (2×3p, 4×4p, 6×5p · 52 pts · 35 min).'}
+                </p>
+              </button>
+            </div>
+          </div>
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
             <div className="card card-compact" style={{ boxShadow: 'none', background: '#F8FAFC' }}>
               <div className="form-label" style={{ marginBottom: 8 }}>
@@ -186,26 +284,38 @@ export function MockExamRunner({ grade, language, onLanguageChange }: MockExamRu
 
             <div className="card card-compact" style={{ boxShadow: 'none', background: '#F8FAFC' }}>
               <div className="form-label" style={{ marginBottom: 8 }}>
-                {isEn ? '2. Duration & Length' : '2. Duración y Extensión'}
+                {isEn ? '2. Duration & Format' : '2. Duración y Formato'}
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${length === 'quick' ? 'btn-sky' : 'btn-outline'}`}
-                  style={{ flex: 1 }}
-                  onClick={() => setLength('quick')}
-                >
-                  {isEn ? 'Quick (12 Qs · 25m)' : 'Rápido (12 · 25m)'}
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${length === 'official' ? 'btn-sky' : 'btn-outline'}`}
-                  style={{ flex: 1 }}
-                  onClick={() => setLength('official')}
-                >
-                  {isEn ? 'Full (24–27 · 75m)' : 'Completo (24–27 · 75m)'}
-                </button>
-              </div>
+              {examSet === 'standard' ? (
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${length === 'quick' ? 'btn-sky' : 'btn-outline'}`}
+                    style={{ flex: 1 }}
+                    onClick={() => setLength('quick')}
+                  >
+                    {isEn ? 'Quick (12 Qs · 25m)' : 'Rápido (12 · 25m)'}
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${length === 'official' ? 'btn-sky' : 'btn-outline'}`}
+                    style={{ flex: 1 }}
+                    onClick={() => setLength('official')}
+                  >
+                    {isEn ? 'Full (24–27 · 75m)' : 'Completo (24–27 · 75m)'}
+                  </button>
+                </div>
+              ) : (
+                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: examSet === 'exam3_hard' ? '#BE123C' : '#0369A1', padding: '6px 4px' }}>
+                  {examSet === 'exam3_hard'
+                    ? isEn
+                      ? '🔥 12 unseen hard Qs · 35 min · +XP bonus'
+                      : '🔥 12 inéditas difíciles · 35 min · Bono XP'
+                    : isEn
+                      ? '✨ 12 unseen Qs · 30 min · 48 pts'
+                      : '✨ 12 inéditas · 30 min · 48 pts'}
+                </div>
+              )}
             </div>
 
             <div className="card card-compact" style={{ boxShadow: 'none', background: '#F8FAFC' }}>
@@ -235,9 +345,17 @@ export function MockExamRunner({ grade, language, onLanguageChange }: MockExamRu
 
           <div style={{ marginTop: 22, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-              {isEn
-                ? `Grade ${grade} selected · Balanced 3-pt, 4-pt, and 5-pt problems.`
-                : `Grado ${grade}° seleccionado · Distribución equilibrada de 3, 4 y 5 puntos.`}
+              {examSet === 'exam3_hard'
+                ? isEn
+                  ? `Grade ${grade} · High difficulty: 2×3p + 4×4p + 6×5p (52 pts max) · Unlocks Elite Badge.`
+                  : `Grado ${grade}° · Alta dificultad: 2×3p + 4×4p + 6×5p (52 pts) · Desbloquea medalla Desafío de Élite.`
+                : examSet === 'exam2'
+                  ? isEn
+                    ? `Grade ${grade} · 12 unseen questions distinct from practice units (48 pts max).`
+                    : `Grado ${grade}° · 12 preguntas inéditas distintas de las unidades de práctica (48 pts).`
+                  : isEn
+                    ? `Grade ${grade} selected · Balanced 3-pt, 4-pt, and 5-pt problems.`
+                    : `Grado ${grade}° seleccionado · Distribución equilibrada de 3, 4 y 5 puntos.`}
             </div>
             <button type="button" className="btn btn-primary btn-lg" disabled={loading} onClick={startExam}>
               <Play size={18} />
@@ -277,9 +395,20 @@ export function MockExamRunner({ grade, language, onLanguageChange }: MockExamRu
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
             <OliMascot size={86} mood={pct >= 65 ? 'celebrate' : 'happy'} />
           </div>
-          <span className="badge-chip chip-amber" style={{ marginBottom: 8 }}>
-            <Award size={15} /> {medal}
-          </span>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+            <span className="badge-chip chip-amber">
+              <Award size={15} /> {medal}
+            </span>
+            {exam.difficulty === 'hard' ? (
+              <span className="badge-chip chip-coral">
+                🔥 {isEn ? 'High Difficulty (+XP Bonus)' : 'Alta Dificultad (+Bono XP)'}
+              </span>
+            ) : exam.examSet === 'exam2' ? (
+              <span className="badge-chip chip-sky">
+                ✨ {isEn ? 'Unseen Exam 2' : 'Prueba 2 Inédita'}
+              </span>
+            ) : null}
+          </div>
           <h2 style={{ fontSize: '1.9rem' }}>{exam.title}</h2>
 
           <div className="kpi-grid" style={{ marginTop: 20, marginBottom: 14 }}>
@@ -375,7 +504,7 @@ export function MockExamRunner({ grade, language, onLanguageChange }: MockExamRu
     <div className="exam-layout">
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="badge-chip chip-sky">
               #{currentIdx + 1} / {questions.length}
             </span>
@@ -383,6 +512,12 @@ export function MockExamRunner({ grade, language, onLanguageChange }: MockExamRu
               {q.points} {isEn ? 'points' : 'puntos'}
             </span>
             <span className="badge-chip chip-neutral">{q.topic}</span>
+            {exam?.difficulty === 'hard' && (
+              <span className="badge-chip chip-coral">🔥 {isEn ? 'Hard' : 'Difícil'}</span>
+            )}
+            {exam?.examSet === 'exam2' && (
+              <span className="badge-chip chip-sky">✨ {isEn ? 'Exam 2' : 'Prueba 2'}</span>
+            )}
           </div>
 
           <button

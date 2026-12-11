@@ -98,7 +98,11 @@ export function createModulesRouter(db: Database.Database): Router {
   router.get('/math/mock-exam', requireAuth, (req, res) => {
     const grade = Math.min(8, Math.max(3, Number(req.query.grade) || 5));
     const lang = req.query.lang === 'en' ? 'en' : 'es';
-    const length = req.query.length === 'official' ? 'official' : 'quick';
+    const rawExamSet = String(req.query.examSet || 'standard');
+    const examSet: 'standard' | 'exam2' | 'exam3_hard' =
+      rawExamSet === 'exam2' || rawExamSet === 'exam3_hard' ? rawExamSet : 'standard';
+    const track = examSet === 'standard' ? 'general' : examSet;
+    const length = examSet === 'standard' && req.query.length === 'official' ? 'official' : 'quick';
 
     const mathMod = db.prepare("SELECT * FROM olympiad_modules WHERE slug = 'math'").get() as
       | { id: number; slug: string; name: string }
@@ -119,9 +123,9 @@ export function createModulesRouter(db: Database.Database): Router {
     const allGradeQuestions = db
       .prepare(
         `SELECT * FROM questions
-         WHERE module_id = ? AND min_grade <= ? AND max_grade >= ? AND question_type = 'mcq'`
+         WHERE module_id = ? AND track = ? AND min_grade <= ? AND max_grade >= ? AND question_type = 'mcq'`
       )
-      .all(mathMod.id, grade, grade) as RawQuestionRow[];
+      .all(mathMod.id, track, grade, grade) as RawQuestionRow[];
 
     const byPoints = {
       3: shuffle(allGradeQuestions.filter((q) => q.points === 3)),
@@ -129,28 +133,52 @@ export function createModulesRouter(db: Database.Database): Router {
       5: shuffle(allGradeQuestions.filter((q) => q.points === 5))
     };
 
-    const perTier = length === 'quick' ? 4 : Math.floor(category.officialCount / 3);
+    const counts =
+      examSet === 'exam3_hard'
+        ? { 3: 2, 4: 4, 5: 6 }
+        : length === 'official'
+          ? {
+              3: Math.floor(category.officialCount / 3),
+              4: Math.floor(category.officialCount / 3),
+              5: Math.floor(category.officialCount / 3)
+            }
+          : { 3: 4, 4: 4, 5: 4 };
+
     const selected = [
-      ...byPoints[3].slice(0, perTier),
-      ...byPoints[4].slice(0, perTier),
-      ...byPoints[5].slice(0, perTier)
+      ...byPoints[3].slice(0, counts[3]),
+      ...byPoints[4].slice(0, counts[4]),
+      ...byPoints[5].slice(0, counts[5])
     ];
 
     const questions = selected.map((row) => localizeQuestion(row, lang));
     const maxScore = questions.reduce((sum, q) => sum + q.points, 0);
+    const difficulty = examSet === 'exam3_hard' ? 'hard' : 'standard';
+    const durationMinutes =
+      examSet === 'exam3_hard' ? 35 : examSet === 'exam2' ? 30 : length === 'quick' ? 25 : category.officialMinutes;
+    const title =
+      examSet === 'exam3_hard'
+        ? lang === 'en'
+          ? `Math Olympiad Exam 3 (Advanced Challenge) — ${category.labelEn}`
+          : `Prueba 3: Desafío Olímpico Avanzado — ${category.labelEs}`
+        : examSet === 'exam2'
+          ? lang === 'en'
+            ? `Math Olympiad Exam 2 (Unseen Practice) — ${category.labelEn}`
+            : `Prueba 2: Examen Olímpico Inédito — ${category.labelEs}`
+          : lang === 'en'
+            ? `Math Kangaroo Mock Exam — ${category.labelEn}`
+            : `Simulacro Canguro Matemático — ${category.labelEs}`;
 
     res.json({
       exam: {
         moduleId: mathMod.id,
-        title:
-          lang === 'en'
-            ? `Math Kangaroo Mock Exam — ${category.labelEn}`
-            : `Simulacro Canguro Matemático — ${category.labelEs}`,
+        title,
         category: category.code,
+        examSet,
+        difficulty,
         grade,
         language: lang,
         length,
-        durationMinutes: length === 'quick' ? 25 : category.officialMinutes,
+        durationMinutes,
         maxScore,
         questionCount: questions.length
       },

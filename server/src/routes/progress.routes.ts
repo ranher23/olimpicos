@@ -20,6 +20,7 @@ export const BADGE_CATALOG: Record<string, { title: string; description: string;
   perfect_score: { title: 'Precisión Perfecta', description: 'Lograste 100% de aciertos en una lección o reto', icon: 'star' },
   fraction_master: { title: 'Maestro de Fracciones', description: 'Completaste retos en el Laboratorio Interactivo de Fracciones', icon: 'pie-chart' },
   mock_finisher: { title: 'Simulacro Superado', description: 'Completaste un simulacro cronometrado tipo Canguro', icon: 'timer' },
+  hard_exam_challenger: { title: 'Desafío de Élite', description: 'Completaste la Prueba 3 de Alta Dificultad en Matemáticas', icon: 'flame' },
   bilingual_math: { title: 'Matemático Bilingüe', description: 'Entrenaste matemáticas en Español e Inglés', icon: 'globe' },
   spelling_champ: { title: 'Campeón del Deletreo', description: 'Completaste una sesión o concurso de Spelling Bee', icon: 'sparkles' },
   streak_7: { title: 'Racha Imparable', description: 'Mantuviste 7 días seguidos de entrenamiento', icon: 'flame' },
@@ -41,7 +42,8 @@ export function createProgressRouter(db: Database.Database): Router {
     const userId = req.user!.userId;
 
     const ratio = maxScore > 0 ? score / maxScore : 0;
-    const baseXp = mode === 'mock_exam' ? 140 : mode === 'contest' ? 110 : mode === 'lab' ? 90 : 80;
+    const isHardExam = mode === 'mock_exam' && details?.examSet === 'exam3_hard';
+    const baseXp = mode === 'mock_exam' ? (isHardExam ? 190 : 140) : mode === 'contest' ? 110 : mode === 'lab' ? 90 : 80;
     const xpEarned = Math.max(15, Math.round(baseXp * Math.max(0.25, ratio)) + (ratio === 1 ? 25 : 0));
 
     const userRow = db
@@ -80,6 +82,7 @@ export function createProgressRouter(db: Database.Database): Router {
       if (ratio >= 1) award('perfect_score');
       if (mode === 'lab') award('fraction_master');
       if (mode === 'mock_exam') award('mock_finisher');
+      if (isHardExam) award('hard_exam_challenger');
       if (newStreak >= 7) award('streak_7');
       if (newXp >= 500) award('xp_500');
       if (newXp >= 1000) award('xp_1000');

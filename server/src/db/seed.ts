@@ -2,6 +2,7 @@ import type Database from 'better-sqlite3';
 import bcrypt from 'bcryptjs';
 import { createDatabase } from './database.js';
 import { MATH_QUESTIONS, MATH_UNITS } from './seedMathData.js';
+import { MATH_EXAM_QUESTIONS } from './seedMathExams.js';
 import { SPELLING_UNITS, SPELLING_WORDS } from './seedSpellingData.js';
 
 function syncMissingMathUnits(db: Database.Database): void {
@@ -59,10 +60,48 @@ function syncMissingMathUnits(db: Database.Database): void {
   tx();
 }
 
+function syncMissingExamQuestions(db: Database.Database): void {
+  const mathMod = db.prepare("SELECT id FROM olympiad_modules WHERE slug = 'math'").get() as { id: number } | undefined;
+  const admin = db.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").get() as { id: number } | undefined;
+  if (!mathMod) return;
+
+  const findExamQuestion = db.prepare('SELECT id FROM questions WHERE module_id = ? AND track = ? AND prompt = ?');
+  const insertExamQuestion = db.prepare(`
+    INSERT INTO questions (module_id, unit_id, track, min_grade, max_grade, points, topic, question_type, prompt, payload_json, answer_key, explanation, translations_json, created_by)
+    VALUES (?, NULL, ?, ?, ?, ?, ?, 'mcq', ?, ?, ?, ?, ?, ?)
+  `);
+
+  const tx = db.transaction(() => {
+    for (const q of MATH_EXAM_QUESTIONS) {
+      const existing = findExamQuestion.get(mathMod.id, q.examSet, q.promptEs) as { id: number } | undefined;
+      if (existing) continue;
+
+      insertExamQuestion.run(
+        mathMod.id,
+        q.examSet,
+        q.minGrade,
+        q.maxGrade,
+        q.points,
+        q.topicEs,
+        q.promptEs,
+        JSON.stringify({ options: q.optionsEs, diagram: q.diagram ?? null }),
+        q.answerKey,
+        q.explanationEs,
+        JSON.stringify({
+          en: { topic: q.topicEn, prompt: q.promptEn, options: q.optionsEn, explanation: q.explanationEn }
+        }),
+        admin?.id ?? null
+      );
+    }
+  });
+  tx();
+}
+
 export function seedDatabase(db: Database.Database): void {
   const existingModules = db.prepare('SELECT COUNT(*) as count FROM olympiad_modules').get() as { count: number };
   if (existingModules.count > 0) {
     syncMissingMathUnits(db);
+    syncMissingExamQuestions(db);
     return;
   }
 
@@ -329,6 +368,7 @@ export function seedDatabase(db: Database.Database): void {
   });
 
   runSeed();
+  syncMissingExamQuestions(db);
 }
 
 // Allow running directly via `npm run seed`

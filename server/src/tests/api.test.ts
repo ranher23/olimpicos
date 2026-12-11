@@ -212,4 +212,82 @@ describe('Olímpicos Full-Stack API', () => {
       )
     ).toBe(true);
   });
+
+  it('serves unseen Exam 2 and high-difficulty Exam 3 mock exams with zero overlap, elevated XP, and idempotent seeding', async () => {
+    const stdEs = await request(app)
+      .get('/api/modules/math/mock-exam?grade=4&lang=es&length=quick&examSet=standard')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(stdEs.status).toBe(200);
+    const stdPrompts = new Set(stdEs.body.questions.map((q: { prompt: string }) => q.prompt));
+
+    const exam2Gr4 = await request(app)
+      .get('/api/modules/math/mock-exam?grade=4&lang=es&examSet=exam2')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(exam2Gr4.status).toBe(200);
+    expect(exam2Gr4.body.exam.examSet).toBe('exam2');
+    expect(exam2Gr4.body.exam.difficulty).toBe('standard');
+    expect(exam2Gr4.body.exam.durationMinutes).toBe(30);
+    expect(exam2Gr4.body.questions.length).toBe(12);
+    expect(exam2Gr4.body.exam.maxScore).toBe(48);
+    expect(exam2Gr4.body.questions.filter((q: { points: number }) => q.points === 3).length).toBe(4);
+    expect(exam2Gr4.body.questions.filter((q: { points: number }) => q.points === 4).length).toBe(4);
+    expect(exam2Gr4.body.questions.filter((q: { points: number }) => q.points === 5).length).toBe(4);
+    expect(exam2Gr4.body.questions.some((q: { prompt: string }) => stdPrompts.has(q.prompt))).toBe(false);
+
+    const exam2Prompts = new Set(exam2Gr4.body.questions.map((q: { prompt: string }) => q.prompt));
+
+    const exam3Gr6En = await request(app)
+      .get('/api/modules/math/mock-exam?grade=6&lang=en&examSet=exam3_hard')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(exam3Gr6En.status).toBe(200);
+    expect(exam3Gr6En.body.exam.examSet).toBe('exam3_hard');
+    expect(exam3Gr6En.body.exam.difficulty).toBe('hard');
+    expect(exam3Gr6En.body.exam.durationMinutes).toBe(35);
+    expect(exam3Gr6En.body.questions.length).toBe(12);
+    expect(exam3Gr6En.body.exam.maxScore).toBe(52);
+    expect(exam3Gr6En.body.questions.filter((q: { points: number }) => q.points === 3).length).toBe(2);
+    expect(exam3Gr6En.body.questions.filter((q: { points: number }) => q.points === 4).length).toBe(4);
+    expect(exam3Gr6En.body.questions.filter((q: { points: number }) => q.points === 5).length).toBe(6);
+    expect(
+      exam3Gr6En.body.questions.every((q: { language: string; has_english: boolean }) => q.language === 'en' && q.has_english)
+    ).toBe(true);
+
+    const exam3Gr8 = await request(app)
+      .get('/api/modules/math/mock-exam?grade=8&lang=es&examSet=exam3_hard')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(exam3Gr8.status).toBe(200);
+    expect(exam3Gr8.body.questions.length).toBe(12);
+    expect(exam3Gr8.body.exam.maxScore).toBe(52);
+    expect(
+      exam3Gr8.body.questions.some((q: { prompt: string }) => exam2Prompts.has(q.prompt) || stdPrompts.has(q.prompt))
+    ).toBe(false);
+
+    const attemptRes = await request(app)
+      .post('/api/progress/attempts')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({
+        moduleId: exam3Gr6En.body.exam.moduleId,
+        unitId: null,
+        mode: 'mock_exam',
+        language: 'en',
+        score: 52,
+        maxScore: 52,
+        durationSec: 900,
+        details: { examSet: 'exam3_hard', difficulty: 'hard' }
+      });
+    expect(attemptRes.status).toBe(201);
+    expect(attemptRes.body.xpEarned).toBe(215);
+    expect(
+      attemptRes.body.user.badges.some((b: { badge_code: string }) => b.badge_code === 'hard_exam_challenger')
+    ).toBe(true);
+
+    const beforeCount = (db.prepare('SELECT COUNT(*) as c FROM questions').get() as { c: number }).c;
+    seedDatabase(db);
+    const afterCount = (db.prepare('SELECT COUNT(*) as c FROM questions').get() as { c: number }).c;
+    expect(afterCount).toBe(beforeCount);
+    const exam2Count = (db.prepare("SELECT COUNT(*) as c FROM questions WHERE track = 'exam2'").get() as { c: number }).c;
+    const exam3Count = (db.prepare("SELECT COUNT(*) as c FROM questions WHERE track = 'exam3_hard'").get() as { c: number }).c;
+    expect(exam2Count).toBe(36);
+    expect(exam3Count).toBe(36);
+  });
 });
