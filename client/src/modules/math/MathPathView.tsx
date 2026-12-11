@@ -18,6 +18,8 @@ interface MathPathViewProps {
 
 function inferLabTopic(unit: UnitItem): LabTopicId {
   const t = `${unit.title} ${unit.title_en}`.toLowerCase();
+  if (t.includes('porcentaj') || t.includes('percent')) return 'percentages';
+  if (t.includes('promedi') || t.includes('averag')) return 'averages';
   if (t.includes('resto') || t.includes('remainder')) return 'remainder';
   if (t.includes('2d') || t.includes('3d') || t.includes('sólid')) return 'shapes2d3d';
   if (t.includes('simetr') || t.includes('symmetr') || t.includes('papel')) return 'symmetry';
@@ -98,8 +100,8 @@ export function MathPathView({
           </h2>
           <p style={{ opacity: 0.94, marginTop: 4 }}>
             {isEn
-              ? 'Switch anytime between English and Spanish exams, use 7 interactive theory labs, and master 3–5 pt problems.'
-              : 'Cambia entre Español e Inglés cuando quieras, usa 7 laboratorios interactivos y domina retos de 3 a 5 puntos.'}
+              ? 'Switch anytime between English and Spanish exams, use 9 interactive theory labs (including Percentages & Averages), and master 3–5 pt problems.'
+              : 'Cambia entre Español e Inglés cuando quieras, usa 9 laboratorios interactivos (incluyendo Porcentajes y Promedios) y domina retos de 3 a 5 puntos.'}
           </p>
         </div>
 
@@ -155,9 +157,7 @@ export function MathPathView({
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
                           <span className={`badge-chip ${isLab ? 'chip-sky' : 'chip-green'}`}>
                             {isLab
-                              ? isEn
-                                ? 'Interactive Lab + Quiz'
-                                : 'Laboratorio + Retos'
+                              ? `${isEn ? 'Lab + ' : 'Lab + '}${unit.question_count} ${isEn ? 'problems' : 'retos'}`
                               : `${unit.question_count} ${isEn ? 'problems' : 'retos'}`}
                           </span>
                           {completed && (
@@ -195,10 +195,12 @@ export function MathPathView({
               <OliMascot size={54} mood="happy" />
               <div>
                 <strong style={{ fontSize: '1rem' }}>
-                  {isEn ? '7 Interactive Math Labs' : '7 Laboratorios Interactivos'}
+                  {isEn ? '9 Interactive Math Labs' : '9 Laboratorios Interactivos'}
                 </strong>
                 <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                  {isEn ? 'Fractions, 2D/3D, Symmetry, Charts, Area & Probability' : 'Fracciones, 2D/3D, Simetría, Gráficos, Áreas y Par/Impar'}
+                  {isEn
+                    ? 'Fractions, Percentages, Averages, 2D/3D, Symmetry, Charts, Area & Probability'
+                    : 'Fracciones, Porcentajes, Promedios, 2D/3D, Simetría, Gráficos, Áreas y Par/Impar'}
                 </p>
               </div>
             </div>

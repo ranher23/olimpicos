@@ -184,12 +184,12 @@ describe('Olímpicos Full-Stack API', () => {
     expect(mods.body.modules.some((m: { slug: string; status: string }) => m.slug === 'astronomy' && m.status === 'active')).toBe(true);
   });
 
-  it('serves all 6 new 3rd-4th grade reinforcement units and bilingual questions with diagrams', async () => {
+  it('serves all reinforcement, Percentages, and Averages units with expanded bilingual questions and diagrams', async () => {
     const unitsRes = await request(app)
       .get('/api/modules/math/units?grade=4&track=general')
       .set('Authorization', `Bearer ${studentToken}`);
     expect(unitsRes.status).toBe(200);
-    expect(unitsRes.body.units.length).toBe(11);
+    expect(unitsRes.body.units.length).toBe(13);
 
     const titles = unitsRes.body.units.map((u: { title: string }) => u.title);
     expect(titles).toContain('Figuras 2D y Sólidos 3D');
@@ -198,19 +198,68 @@ describe('Olímpicos Full-Stack API', () => {
     expect(titles).toContain('Fracción del Total y del Resto');
     expect(titles).toContain('Áreas y Perímetros Compuestos');
     expect(titles).toContain('Probabilidad: Suma Par o Impar');
+    expect(titles).toContain('Porcentajes y Descuentos Olímpicos');
+    expect(titles).toContain('Promedios y Equilibrio de Datos');
 
     const probUnit = unitsRes.body.units.find((u: { title: string }) => u.title === 'Probabilidad: Suma Par o Impar');
     const enQs = await request(app)
       .get(`/api/modules/units/${probUnit.id}/questions?lang=en`)
       .set('Authorization', `Bearer ${studentToken}`);
     expect(enQs.status).toBe(200);
-    expect(enQs.body.questions.length).toBe(6);
+    expect(enQs.body.questions.length).toBe(9);
     expect(enQs.body.questions[0].language).toBe('en');
     expect(
       enQs.body.questions.some(
         (q: { payload: { diagram?: { type: string } | null } }) => q.payload.diagram?.type === 'spinners'
       )
     ).toBe(true);
+
+    // Verify Percentages & Averages units exist across grades 3-8 with 10 bilingual questions and custom diagrams
+    const gr6Units = await request(app)
+      .get('/api/modules/math/units?grade=6&track=general')
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(gr6Units.status).toBe(200);
+    expect(gr6Units.body.units.length).toBe(7);
+
+    const pctUnit = gr6Units.body.units.find((u: { title: string }) => u.title === 'Porcentajes y Descuentos Olímpicos');
+    const avgUnit = gr6Units.body.units.find((u: { title: string }) => u.title === 'Promedios y Equilibrio de Datos');
+    expect(pctUnit).toBeTruthy();
+    expect(avgUnit).toBeTruthy();
+    expect(pctUnit.unit_type).toBe('interactive_lab');
+    expect(avgUnit.unit_type).toBe('interactive_lab');
+
+    const pctQs = await request(app)
+      .get(`/api/modules/units/${pctUnit.id}/questions?lang=en`)
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(pctQs.status).toBe(200);
+    expect(pctQs.body.questions.length).toBe(10);
+    expect(pctQs.body.questions.every((q: { has_english: boolean }) => q.has_english)).toBe(true);
+    expect(
+      pctQs.body.questions.some(
+        (q: { payload: { diagram?: { type: string } | null } }) => q.payload.diagram?.type === 'percentage_grid'
+      )
+    ).toBe(true);
+
+    const avgQs = await request(app)
+      .get(`/api/modules/units/${avgUnit.id}/questions?lang=es`)
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(avgQs.status).toBe(200);
+    expect(avgQs.body.questions.length).toBe(10);
+    expect(
+      avgQs.body.questions.some(
+        (q: { payload: { diagram?: { type: string } | null } }) => q.payload.diagram?.type === 'average_bars'
+      )
+    ).toBe(true);
+
+    // Verify every existing math unit has at least 8 practice questions
+    for (const grade of [4, 6, 8]) {
+      const gRes = await request(app)
+        .get(`/api/modules/math/units?grade=${grade}&track=general`)
+        .set('Authorization', `Bearer ${studentToken}`);
+      for (const u of gRes.body.units as Array<{ question_count: number }>) {
+        expect(u.question_count).toBeGreaterThanOrEqual(8);
+      }
+    }
   });
 
   it('serves unseen Exam 2 and high-difficulty Exam 3 mock exams with zero overlap, elevated XP, and idempotent seeding', async () => {

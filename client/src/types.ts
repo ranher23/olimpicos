@@ -78,7 +78,9 @@ export interface DiagramSpec {
     | 'bar_chart'
     | 'composite_l'
     | 'spinners'
-    | 'fraction_remainder';
+    | 'fraction_remainder'
+    | 'percentage_grid'
+    | 'average_bars';
   data: Record<string, unknown>;
 }
 

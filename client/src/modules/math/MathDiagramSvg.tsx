@@ -95,6 +95,20 @@ export function MathDiagramSvg({ diagram }: { diagram?: DiagramSpec | null }) {
           leftPart={Number(diagram.data.leftPart || 24)}
         />
       )}
+      {diagram.type === 'percentage_grid' && (
+        <PercentageGridDiagram
+          percent={Number(diagram.data.percent ?? 25)}
+          label={String(diagram.data.label || '')}
+        />
+      )}
+      {diagram.type === 'average_bars' && (
+        <AverageBarsDiagram
+          labels={(diagram.data.labels as string[]) || []}
+          values={(diagram.data.values as number[]) || []}
+          targetAvg={diagram.data.targetAvg !== undefined ? Number(diagram.data.targetAvg) : undefined}
+          missingIndex={diagram.data.missingIndex !== undefined ? Number(diagram.data.missingIndex) : undefined}
+        />
+      )}
     </div>
   );
 }
@@ -545,6 +559,117 @@ function FractionRemainderDiagram({
       <text x={10 + w1 + (w2 + w3) / 2} y="76" textAnchor="middle" fontSize="11" fontWeight="800" fill="#475569">
         ← Resto / Remainder →
       </text>
+    </svg>
+  );
+}
+
+function PercentageGridDiagram({ percent, label }: { percent: number; label?: string }) {
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  const cell = 13;
+  const gap = 2;
+  const pad = 12;
+  const gridSize = 10 * cell + 9 * gap;
+  return (
+    <svg width={gridSize + pad * 2 + 95} height={gridSize + pad * 2} viewBox={`0 0 ${gridSize + pad * 2 + 95} ${gridSize + pad * 2}`}>
+      {Array.from({ length: 100 }).map((_, idx) => {
+        const r = Math.floor(idx / 10);
+        const c = idx % 10;
+        const filled = idx < clamped;
+        return (
+          <rect
+            key={idx}
+            x={pad + c * (cell + gap)}
+            y={pad + r * (cell + gap)}
+            width={cell}
+            height={cell}
+            rx="2.5"
+            fill={filled ? '#22C55E' : '#FFFFFF'}
+            stroke={filled ? '#15803D' : '#CBD5E1'}
+            strokeWidth="1.2"
+          />
+        );
+      })}
+      <text x={gridSize + pad * 2 + 44} y={pad + 58} textAnchor="middle" fontSize="22" fontWeight="900" fill="#15803D">
+        {clamped}%
+      </text>
+      <text x={gridSize + pad * 2 + 44} y={pad + 80} textAnchor="middle" fontSize="11" fontWeight="800" fill="#475569">
+        {label || `${clamped} / 100`}
+      </text>
+      <text x={gridSize + pad * 2 + 44} y={pad + 100} textAnchor="middle" fontSize="10" fontWeight="700" fill="#64748B">
+        Resto: {100 - clamped}%
+      </text>
+    </svg>
+  );
+}
+
+function AverageBarsDiagram({
+  labels,
+  values,
+  targetAvg,
+  missingIndex
+}: {
+  labels: string[];
+  values: number[];
+  targetAvg?: number;
+  missingIndex?: number;
+}) {
+  const W = 290;
+  const H = 160;
+  const padL = 34;
+  const padB = 28;
+  const padT = 22;
+  const maxVal = Math.max(10, ...values, targetAvg ?? 0) * 1.15;
+  const plotW = W - padL - 18;
+  const plotH = H - padT - padB;
+  const count = Math.max(1, values.length);
+  const gap = 14;
+  const barW = Math.min(44, (plotW - gap * (count + 1)) / count);
+  const colors = ['#38BDF8', '#4ADE80', '#FBBF24', '#F87171', '#A78BFA'];
+
+  const avgY = targetAvg !== undefined ? padT + plotH - (targetAvg / maxVal) * plotH : null;
+
+  return (
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+      <line x1={padL} y1={padT} x2={padL} y2={H - padB} stroke="#334155" strokeWidth="2" />
+      <line x1={padL} y1={H - padB} x2={W - 10} y2={H - padB} stroke="#334155" strokeWidth="2" />
+
+      {values.map((v, i) => {
+        const isMissing = missingIndex === i;
+        const bh = isMissing ? plotH * 0.55 : (v / maxVal) * plotH;
+        const x = padL + gap + i * (barW + gap);
+        const y = H - padB - bh;
+        return (
+          <g key={i}>
+            <rect
+              x={x}
+              y={y}
+              width={barW}
+              height={bh}
+              rx="6"
+              fill={isMissing ? '#FEF3C7' : colors[i % colors.length]}
+              stroke={isMissing ? '#D97706' : '#1E293B'}
+              strokeWidth={isMissing ? '2.5' : '1.5'}
+              strokeDasharray={isMissing ? '5 4' : undefined}
+            />
+            <text x={x + barW / 2} y={y - 6} textAnchor="middle" fontSize="12" fontWeight="900" fill={isMissing ? '#B45309' : '#1E293B'}>
+              {isMissing ? '?' : v}
+            </text>
+            <text x={x + barW / 2} y={H - 10} textAnchor="middle" fontSize="11" fontWeight="800" fill="#334155">
+              {labels[i] || `#${i + 1}`}
+            </text>
+          </g>
+        );
+      })}
+
+      {avgY !== null && targetAvg !== undefined && (
+        <g>
+          <line x1={padL} y1={avgY} x2={W - 10} y2={avgY} stroke="#EF4444" strokeWidth="2.5" strokeDasharray="6 4" />
+          <rect x={W - 72} y={avgY - 12} width="64" height="18" rx="6" fill="#FEE2E2" stroke="#EF4444" strokeWidth="1.2" />
+          <text x={W - 40} y={avgY + 1} textAnchor="middle" fontSize="10" fontWeight="900" fill="#B91C1C">
+            Prom = {targetAvg}
+          </text>
+        </g>
+      )}
     </svg>
   );
 }

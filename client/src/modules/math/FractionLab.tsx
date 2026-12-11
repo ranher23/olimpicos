@@ -82,28 +82,44 @@ const BUILD_CHALLENGES: BuildChallenge[] = [
   { targetNum: 3, targetDen: 4, hintEs: 'Divide en 4 partes iguales y colorea 3.', hintEn: 'Split into 4 equal parts and shade 3.' },
   { targetNum: 5, targetDen: 8, hintEs: 'Necesitas 5 octavos de la barra.', hintEn: 'Shade 5 out of 8 equal slices.' },
   { targetNum: 2, targetDen: 3, hintEs: 'Colorea dos tercios del círculo.', hintEn: 'Shade two thirds of the circle.' },
-  { targetNum: 4, targetDen: 6, hintEs: 'Cuatro sextos equivale también a 2/3.', hintEn: 'Four sixths is also equivalent to 2/3.' }
+  { targetNum: 4, targetDen: 6, hintEs: 'Cuatro sextos equivale también a 2/3.', hintEn: 'Four sixths is also equivalent to 2/3.' },
+  { targetNum: 3, targetDen: 5, hintEs: 'Colorea 3 de las 5 partes iguales (60%).', hintEn: 'Shade 3 out of 5 equal parts (60%).' },
+  { targetNum: 7, targetDen: 10, hintEs: 'Siete décimos equivale a 70%.', hintEn: 'Seven tenths equals 70%.' },
+  { targetNum: 5, targetDen: 6, hintEs: 'Deja solo 1 sexto sin colorear.', hintEn: 'Leave just 1 sixth unshaded.' },
+  { targetNum: 7, targetDen: 12, hintEs: 'Colorea 7 de las 12 partes iguales.', hintEn: 'Shade 7 out of 12 equal slices.' }
 ];
 
 const EQUIV_CHALLENGES = [
   { baseNum: 1, baseDen: 2, targetDen: 6, answerNum: 3 },
   { baseNum: 2, baseDen: 3, targetDen: 9, answerNum: 6 },
   { baseNum: 3, baseDen: 4, targetDen: 8, answerNum: 6 },
-  { baseNum: 2, baseDen: 5, targetDen: 10, answerNum: 4 }
+  { baseNum: 2, baseDen: 5, targetDen: 10, answerNum: 4 },
+  { baseNum: 3, baseDen: 5, targetDen: 15, answerNum: 9 },
+  { baseNum: 1, baseDen: 4, targetDen: 12, answerNum: 3 },
+  { baseNum: 5, baseDen: 6, targetDen: 12, answerNum: 10 },
+  { baseNum: 4, baseDen: 7, targetDen: 14, answerNum: 8 }
 ];
 
 const COMPARE_CHALLENGES = [
   { aNum: 2, aDen: 3, bNum: 3, bDen: 5 },
   { aNum: 3, aDen: 6, bNum: 2, bDen: 4 },
   { aNum: 4, aDen: 7, bNum: 5, bDen: 8 },
-  { aNum: 5, aDen: 6, bNum: 7, bDen: 9 }
+  { aNum: 5, aDen: 6, bNum: 7, bDen: 9 },
+  { aNum: 3, aDen: 4, bNum: 7, bDen: 10 },
+  { aNum: 4, aDen: 6, bNum: 6, bDen: 9 },
+  { aNum: 5, aDen: 12, bNum: 1, bDen: 2 },
+  { aNum: 7, aDen: 8, bNum: 5, bDen: 6 }
 ];
 
 const OPERATE_CHALLENGES = [
   { aNum: 1, aDen: 4, bNum: 2, bDen: 4, op: '+' as const, ansNum: 3, ansDen: 4 },
   { aNum: 1, aDen: 2, bNum: 1, bDen: 4, op: '+' as const, ansNum: 3, ansDen: 4 },
   { aNum: 5, aDen: 6, bNum: 1, bDen: 3, op: '-' as const, ansNum: 1, ansDen: 2 },
-  { aNum: 2, aDen: 3, bNum: 1, bDen: 6, op: '+' as const, ansNum: 5, ansDen: 6 }
+  { aNum: 2, aDen: 3, bNum: 1, bDen: 6, op: '+' as const, ansNum: 5, ansDen: 6 },
+  { aNum: 3, aDen: 4, bNum: 1, bDen: 8, op: '-' as const, ansNum: 5, ansDen: 8 },
+  { aNum: 2, aDen: 5, bNum: 3, bDen: 10, op: '+' as const, ansNum: 7, ansDen: 10 },
+  { aNum: 7, aDen: 8, bNum: 1, bDen: 4, op: '-' as const, ansNum: 5, ansDen: 8 },
+  { aNum: 1, aDen: 3, bNum: 1, bDen: 4, op: '+' as const, ansNum: 7, ansDen: 12 }
 ];
 
 export function FractionLab({ moduleId, language, onLanguageChange }: FractionLabProps) {

@@ -128,7 +128,7 @@ export function App() {
           className={`nav-item ${view === 'lab' ? 'active' : ''}`}
           onClick={() => openLab()}
         >
-          <Compass size={20} /> Laboratorios (7)
+          <Compass size={20} /> Laboratorios (9)
         </button>
         <button
           type="button"

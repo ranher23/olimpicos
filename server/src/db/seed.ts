@@ -11,6 +11,7 @@ function syncMissingMathUnits(db: Database.Database): void {
   if (!mathMod) return;
 
   const findUnit = db.prepare('SELECT id FROM units WHERE module_id = ? AND title = ? AND min_grade = ? AND max_grade = ?');
+  const findQuestion = db.prepare('SELECT id FROM questions WHERE unit_id = ? AND prompt = ?');
   const insertUnit = db.prepare(`
     INSERT INTO units (module_id, track, min_grade, max_grade, order_index, title, title_en, subtitle, subtitle_en, unit_type)
     VALUES (?, 'general', ?, ?, ?, ?, ?, ?, ?, ?)
@@ -23,21 +24,23 @@ function syncMissingMathUnits(db: Database.Database): void {
   const tx = db.transaction(() => {
     for (const u of MATH_UNITS) {
       const existing = findUnit.get(mathMod.id, u.titleEs, u.minGrade, u.maxGrade) as { id: number } | undefined;
-      if (existing) continue;
-
-      const unitId = insertUnit.run(
-        mathMod.id,
-        u.minGrade,
-        u.maxGrade,
-        u.orderIndex,
-        u.titleEs,
-        u.titleEn,
-        u.subtitleEs,
-        u.subtitleEn,
-        u.unitType
-      ).lastInsertRowid as number;
+      const unitId = existing
+        ? existing.id
+        : (insertUnit.run(
+            mathMod.id,
+            u.minGrade,
+            u.maxGrade,
+            u.orderIndex,
+            u.titleEs,
+            u.titleEn,
+            u.subtitleEs,
+            u.subtitleEn,
+            u.unitType
+          ).lastInsertRowid as number);
 
       for (const q of MATH_QUESTIONS.filter((item) => item.unitKey === u.key)) {
+        const existingQ = findQuestion.get(unitId, q.promptEs) as { id: number } | undefined;
+        if (existingQ) continue;
         insertQuestion.run(
           mathMod.id,
           unitId,

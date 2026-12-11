@@ -1,4 +1,5 @@
 import { ECOLIER_REINFORCEMENT_QUESTIONS, ECOLIER_REINFORCEMENT_UNITS } from './seedEcolierReinforcement.js';
+import { MATH_EXTRA_PRACTICE_QUESTIONS, MATH_NEW_UNIT_QUESTIONS, MATH_NEW_UNITS } from './seedMathExpansion.js';
 
 export interface DiagramSpec {
   type:
@@ -16,7 +17,9 @@ export interface DiagramSpec {
     | 'bar_chart'
     | 'composite_l'
     | 'spinners'
-    | 'fraction_remainder';
+    | 'fraction_remainder'
+    | 'percentage_grid'
+    | 'average_bars';
   data: Record<string, unknown>;
 }
 
@@ -220,7 +223,8 @@ export const MATH_UNITS: MathUnitSeed[] = [
     subtitleEn: '5-point Math Kangaroo Cadet problems',
     unitType: 'lesson'
   },
-  ...ECOLIER_REINFORCEMENT_UNITS
+  ...ECOLIER_REINFORCEMENT_UNITS,
+  ...MATH_NEW_UNITS
 ];
 
 export const MATH_QUESTIONS: MathQuestionSeed[] = [
@@ -1498,5 +1502,7 @@ export const MATH_QUESTIONS: MathQuestionSeed[] = [
     explanationEs: 'Múltiplos de 3: ⌊100/3⌋ = 33. Múltiplos de 5: ⌊100/5⌋ = 20. Múltiplos de 15 (contados dos veces): ⌊100/15⌋ = 6. Total: 33 + 20 − 6 = 47.',
     explanationEn: 'Multiples of 3: 33. Multiples of 5: 20. Multiples of 15 (counted twice): 6. Total: 33 + 20 − 6 = 47.'
   },
-  ...ECOLIER_REINFORCEMENT_QUESTIONS
+  ...ECOLIER_REINFORCEMENT_QUESTIONS,
+  ...MATH_NEW_UNIT_QUESTIONS,
+  ...MATH_EXTRA_PRACTICE_QUESTIONS
 ];
